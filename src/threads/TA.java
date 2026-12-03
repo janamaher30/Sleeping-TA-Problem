@@ -9,6 +9,7 @@ public class TA extends Thread {
     private final WaitingRoom waitingRoom;
     private final SynchronizationManager synchronizationManager;
     private final SharedState sharedState;
+    private static final long HELP_DURATION_MS = 2000L;
 
     public TA(
             int taId,
@@ -24,11 +25,42 @@ public class TA extends Thread {
 
     @Override
     public void run() {
-        // TODO: Implement TA behavior
+        try {
+            while (!isInterrupted()){   
+                Student nextStudent = null;
+
+                synchronizationManager.acquireMutex();
+                try {
+                    if (waitingRoom.getWaitingCount() > 0) {
+                        nextStudent = waitingRoom.takeNextStudent();
+                    }
+                } finally {
+                    synchronizationManager.releaseMutex();
+                }
+                if (nextStudent != null) {
+                    serveStudent(nextStudent);
+                } else {
+                    setTAStatus(SharedState.TAStatus.SLEEPING);
+                    Thread.sleep(200L);
+                }
+            }
+        } catch (InterruptedException e) {
+            interrupt();
+        } finally {
+            setTAStatus(SharedState.TAStatus.SLEEPING);
+        }
     }
 
     public void serveStudent(Student student) {
-        // TODO: Implement student service
+        setTAStatus(SharedState.TAStatus.WORKING);
+        try {
+            Thread.sleep(HELP_DURATION_MS);
+        } catch (InterruptedException e){
+            interrupt();
+        }
+        finally {
+            setTAStatus(SharedState.TAStatus.SLEEPING);
+        }
     }
 
     public int getTaId() {
