@@ -1,14 +1,20 @@
 package gui;
 
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.GridLayout;
-import javax.swing.*;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import javax.swing.Box;
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 
 public class WaitingRoomPanel extends JPanel {
-
     private static final long serialVersionUID = 1L;
-
     private JLabel waitingValueLabel;
     private JLabel availableValueLabel;
 
@@ -17,25 +23,37 @@ public class WaitingRoomPanel extends JPanel {
     }
 
     private void initializePanel() {
-        setLayout(new GridLayout(2, 2, 8, 8));
+        setLayout(new GridBagLayout());
         setBorder(BorderFactory.createTitledBorder("Waiting Room"));
-
         waitingValueLabel = createValueLabel();
         availableValueLabel = createValueLabel();
-
-        add(new JLabel("Students waiting on chairs:"));
-        add(waitingValueLabel);
-        add(new JLabel("Available chairs:"));
-        add(availableValueLabel);
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(6, 6, 6, 6);
+        c.anchor = GridBagConstraints.WEST;
+        c.gridx = 0;
+        c.gridy = 0;
+        add(new JLabel("Students waiting on chairs:"), c);
+        c.gridx = 1;
+        c.anchor = GridBagConstraints.CENTER;
+        add(waitingValueLabel, c);
+        c.gridx = 0;
+        c.gridy = 1;
+        c.anchor = GridBagConstraints.WEST;
+        add(new JLabel("Available chairs:"), c);
+        c.gridx = 1;
+        c.anchor = GridBagConstraints.CENTER;
+        add(availableValueLabel, c);
+        c.gridx = 0;
+        c.gridy = 2;
+        c.gridwidth = 2;
+        c.weighty = 1.0;
+        c.fill = GridBagConstraints.BOTH;
+        add(Box.createGlue(), c);
     }
 
-    public void updateWaitingRoom(
-            int waitingStudents,
-            int availableChairs) {
-
+    public void updateWaitingRoom(int waitingStudents, int availableChairs) {
         final int waiting = Math.max(0, waitingStudents);
         final int available = Math.max(0, availableChairs);
-
         if (SwingUtilities.isEventDispatchThread()) {
             showValues(waiting, available);
         } else {
@@ -55,6 +73,7 @@ public class WaitingRoomPanel extends JPanel {
         label.setBackground(Color.WHITE);
         label.setBorder(BorderFactory.createLineBorder(Color.GRAY));
         label.setFont(label.getFont().deriveFont(Font.BOLD, 14f));
+        label.setPreferredSize(new Dimension(70, 28));
         return label;
     }
 }
