@@ -2,47 +2,63 @@ package core;
 import java.util.concurrent.Semaphore;
 
 public class SynchronizationManager {
-    private final Semaphore availableTAs;
-    private final Semaphore waitingChairs;
+    private final int taCount;
+    private Semaphore availableTAs;
     private final Semaphore mutex;
-
+    private final Semaphore studentsWaiting;
+   
     public SynchronizationManager(int taCount, int chairCount) {
-        availableTAs = new Semaphore(taCount);
-        waitingChairs = new Semaphore(chairCount);
-        mutex = new Semaphore(1);
+        if (taCount <= 0) {
+            throw new IllegalArgumentException(
+                "TA count must be greater than zero."
+            );
+        }
+        if (chairCount < 0) {
+            throw new IllegalArgumentException(
+                "Chair count cannot be negative."
+            );
+        }
+        this.taCount = taCount;
+        availableTAs = new Semaphore(taCount, true);
+        mutex = new Semaphore(1, true);
+        studentsWaiting = new Semaphore(0, true);
     }
 
     public boolean tryAcquireTA() {
-        // TODO: Try to acquire an available TA
-        return false;
+        return availableTAs.tryAcquire();
+    }
+
+    public void acquireTA() throws InterruptedException {
+        availableTAs.acquire();
     }
 
     public void releaseTA() {
-        // TODO: Release TA permit
-    }
-
-    public boolean tryAcquireChair() {
-        // TODO: Try to acquire an available chair
-        return false;
-    }
-
-    public void releaseChair() {
-        // TODO: Release chair permit
+        availableTAs.release();
     }
 
     public void acquireMutex() {
-        // TODO: Acquire mutex
+        mutex.acquireUninterruptibly();
     }
 
     public void releaseMutex() {
-        // TODO: Release mutex
+        mutex.release();
+    }
+
+    public void signalStudentWaiting() {
+        studentsWaiting.release();
+    }
+
+    public void waitForStudent() throws InterruptedException {
+        studentsWaiting.acquire();
     }
 
     public int getAvailableTAs() {
         return availableTAs.availablePermits();
     }
 
-    public int getAvailableChairs() {
-        return waitingChairs.availablePermits();
+    public void reset() {
+        availableTAs.drainPermits();
+        availableTAs.release(taCount);
+        studentsWaiting.drainPermits();
     }
 }

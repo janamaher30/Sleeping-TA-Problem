@@ -1,5 +1,4 @@
 package threads;
-
 import core.SharedState;
 import core.SynchronizationManager;
 import waitingroom.WaitingRoom;
@@ -16,7 +15,7 @@ public class TA extends Thread {
             WaitingRoom waitingRoom,
             SynchronizationManager synchronizationManager,
             SharedState sharedState) {
-
+        super("TA-" + taId);
         this.taId = taId;
         this.waitingRoom = waitingRoom;
         this.synchronizationManager = synchronizationManager;
@@ -26,22 +25,21 @@ public class TA extends Thread {
     @Override
     public void run() {
         try {
-            while (!isInterrupted()){   
-                Student nextStudent = null;
-
+            while (!isInterrupted()) {
+                setTAStatus(SharedState.TAStatus.SLEEPING);
+                synchronizationManager.waitForStudent();
+                Student student = null;
                 synchronizationManager.acquireMutex();
                 try {
-                    if (waitingRoom.getWaitingCount() > 0) {
-                        nextStudent = waitingRoom.takeNextStudent();
+                    student = waitingRoom.takeNextStudent();
+                    if (student != null&& !student.hasReservedTA()) {
+                        synchronizationManager.acquireTA();
                     }
                 } finally {
                     synchronizationManager.releaseMutex();
                 }
-                if (nextStudent != null) {
-                    serveStudent(nextStudent);
-                } else {
-                    setTAStatus(SharedState.TAStatus.SLEEPING);
-                    Thread.sleep(200L);
+                if (student != null) {
+                    serveStudent(student);
                 }
             }
         } catch (InterruptedException e) {
@@ -50,15 +48,20 @@ public class TA extends Thread {
             setTAStatus(SharedState.TAStatus.SLEEPING);
         }
     }
-
-    public void serveStudent(Student student) {
+    
+    private void serveStudent(Student student)
+            throws InterruptedException {
         setTAStatus(SharedState.TAStatus.WORKING);
+        student.callForHelp();
         try {
             Thread.sleep(HELP_DURATION_MS);
-        } catch (InterruptedException e){
-            interrupt();
-        }
-        finally {
+        } finally {
+            student.finishHelp();
+            if (student.hasReservedTA()) {
+                student.releaseTAReservation();
+            } else {
+                synchronizationManager.releaseTA();
+            }
             setTAStatus(SharedState.TAStatus.SLEEPING);
         }
     }
@@ -71,4 +74,3 @@ public class TA extends Thread {
         sharedState.updateTAStatus(taId, status);
     }
 }
-
