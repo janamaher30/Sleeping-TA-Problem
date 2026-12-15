@@ -32,13 +32,13 @@ public class TA extends Thread {
                 synchronizationManager.acquireMutex();
                 try {
                     student = waitingRoom.takeNextStudent();
-                    if (student != null&& !student.hasReservedTA()) {
-                        synchronizationManager.acquireTA();
-                    }
                 } finally {
                     synchronizationManager.releaseMutex();
                 }
                 if (student != null) {
+                    if (!student.hasReservedTA()) {
+                        synchronizationManager.acquireTA();
+                    }
                     serveStudent(student);
                 }
             }

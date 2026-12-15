@@ -21,7 +21,7 @@ public class TAPanel extends JPanel {
     private void initializePanel() {
         setLayout(new BorderLayout(6, 6));
         setBorder(BorderFactory.createTitledBorder("TA Status"));
-        add(container, BorderLayout.CENTER);
+        add(new JScrollPane(container), BorderLayout.CENTER);
     }
 
     public void updateTAs(Map<Integer, TAStatus> tas) {
